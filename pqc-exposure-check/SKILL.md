@@ -1,9 +1,9 @@
 ---
 name: pqc-exposure-check
-description: Assess a codebase, infrastructure or product for exposure to the December 2026 NSA post-quantum advisory (PP-26-4956) and write a prioritized migration report. Covers blockchain systems and conventional ones (TLS, PKI, SSH, VPN, code signing, identity, hardware-held keys). Use when asked for a post-quantum or PQC review, a quantum exposure check, a crypto inventory, or what the NSA advisory means for a system.
+description: Assess a codebase, infrastructure or product for exposure to the December 2026 NSA post-quantum advisory (PP-26-4956) and write a prioritized migration report. Covers blockchain systems and conventional ones (TLS, PKI, SSH, VPN, code signing, identity, hardware-held keys). Use when asked for a post-quantum or PQC review, a quantum exposure check, a cryptographic inventory or CBOM, a PQC migration plan, or what the NSA advisory means for a system, and for questions such as "are we quantum safe", "which of our keys need replacing" or "is our bridge, verifier or multisig exposed".
 license: MIT
 metadata:
-  version: "1.1.0"
+  version: "1.2.0"
   background-as-of: "2026-12-03"
 ---
 
@@ -13,7 +13,7 @@ Methodology for reviewing a system against NSA Cybersecurity Advisory PP-26-4956
 
 The method applies to any system. Blockchain systems get more detail because signatures there control assets directly and public keys are published by design. In conventional systems, long-term confidentiality and hard-to-replace roots of trust usually dominate instead.
 
-Version 1.1.0. Background dated 3 December 2026.
+The version of the method and the date of the background are recorded once, in the frontmatter above (`version` and `background-as-of`). Other files refer to them rather than repeating them.
 
 This file is the core of the method: principles, threat model, scope, classification, rating, design review and report structure. Longer checklists sit next to it and are read when they apply. Section and item numbers are the same across all files.
 
@@ -40,7 +40,7 @@ Work in this order: refresh the background (2.1), run the inventory (5), settle 
 
 1.4 Prioritize by consequence. For blockchain systems, signatures that authorize transfers or state changes come first. For conventional systems, data that must remain confidential for years and roots of trust that cannot be updated in the field come first.
 
-1.5 The background in section 2 is dated 3 December 2026 and will age quickly. Refresh it before every assessment.
+1.5 The background in section 2 is dated as of `background-as-of` and will age quickly. Refresh it before every assessment.
 
 ## 2. Background
 
@@ -55,7 +55,7 @@ Before scanning anything, search for developments since the date above:
 
 If something material has changed, state it at the top of the report. If an algorithm has been publicly broken, follow section 8 instead of the normal report structure.
 
-Without web access, do not skip this step silently. State at the top of the report that the background could not be refreshed and that the assessment rests on the background dated 3 December 2026.
+Without web access, do not skip this step silently. State at the top of the report that the background could not be refreshed and that the assessment rests on the background dated `background-as-of`, giving the date.
 
 ### 2.2 What the documents say
 
@@ -66,6 +66,8 @@ The advisory's inventory step asks operators to flag anything not approved under
 The six actions, in the advisory's order: inventory; TLS 1.3 with post-quantum key establishment where available; post-quantum roots of trust; reissue certificates and re-sign software and firmware; enable post-quantum support in products and remove classical-only defaults; isolate and monitor what cannot be upgraded.
 
 CNSA 2.0 itself is unchanged: ML-KEM-1024, ML-DSA-87, AES-256, SHA-384 or SHA-512, and LMS or XMSS for software and firmware signing. The one substantive change is that hybrid TLS key exchange per RFC 10024 (for example X25519MLKEM768) is now explicitly acceptable, which NSA had previously declined to endorse.
+
+The advisory does not move the CNSSP 15 dates (NSA, CNSA 2.0 FAQ): CNSA 2.0 is required in new NSS acquisitions from 1 January 2027, equipment that cannot support it is to be phased out by 31 December 2030, and CNSA 2.0 is mandated for use by 31 December 2031. For a vendor selling into NSS, the first date is the one that binds.
 
 Amazon, Anthropic, Apple, Cloudflare, Google, Microsoft, OpenAI and Oracle issued a joint statement supporting migration to the NIST standards.
 
@@ -111,7 +113,7 @@ A quantum attack requires hardware that does not yet exist. If the undisclosed r
 Pairing-based cryptography is on the advisory's list and is pervasive in blockchain systems: Groth16 and KZG-based PLONK verifiers over BN254 or BLS12-381, KZG commitments for EIP-4844 blobs, and BLS signatures in Ethereum consensus, Sui validators and many bridges and oracles.
 
 What fails and what survives:
-- Soundness. A structured reference string contains elements such as [τ]G. Computing discrete logarithms in those groups recovers the setup trapdoor, after which any statement can be proven. A single break affects every proof under that setup: rollup state transitions, ZK bridge messages, zkLogin, privacy pool withdrawals. For KZG commitments the same trapdoor lets a commitment be opened to different data, so EIP-4844 blob commitments would stop binding a rollup to the data it published. Transparent hash-based systems (FRI-based STARKs verified without a pairing wrapper) are unaffected.
+- Soundness. A structured reference string contains elements such as [τ]G. Computing discrete logarithms in those groups recovers the setup trapdoor, after which any statement can be proven. A single break affects every proof under that setup: rollup state transitions, ZK bridge messages, zkLogin, privacy pool withdrawals. For KZG commitments the same trapdoor lets a commitment be opened to different data, so EIP-4844 blob commitments would stop binding a rollup to the data it published. Transparent hash-based systems (FRI-based STARKs verified without a pairing wrapper) are unaffected by a discrete-logarithm break. Their soundness rests instead on the hash function and on the parameters chosen, and some parameter choices rely on conjectures that have since been disproved (item 46).
 - Zero knowledge. Groth16 is perfectly zero knowledge and PLONK statistically so, which means existing proofs do not reveal their witnesses. As far as the proofs are concerned, privacy systems face counterfeit withdrawals, not retroactive deanonymization. Note encryption and stealth addresses built on elliptic-curve Diffie-Hellman are a separate matter and are exposed retroactively (3.5).
 - BN254 has been estimated at around 100 bits of security since the 2016 improvements to the number field sieve (Kim and Barbulescu). The CFRG pairing-friendly curves draft gives the same figure and puts BLS12-381 at about 126 bits. BN254 was due for replacement independently of this advisory.
 
@@ -147,18 +149,28 @@ Read the material first. Run the inventory in section 5 on what is available, es
 - privileged roles (admin, upgrader, guardian, oracle signer, bridge signer) and the value or systems they control
 - upgradeability of each contract and who controls it
 - for conventional systems: which data must stay confidential and for how long, and which roots of trust everything else depends on
+- whether physical attacks on signing hardware are in scope. Fault injection (items 26 and 27) needs physical access to the signer and is a separate threat from the advisory's. Ask before applying those items, and list them under coverage if they were left out
 
 ## 5. Inventory
 
 ### 5.1 Initial sweep
 
-Run `scripts/sweep.sh <path>` from this skill's directory. It searches for each family of primitive (curves, pairings and proof systems, RSA and DH, key files, custody libraries, infrastructure configuration, hardware interfaces, advanced protocols, and post-quantum algorithms already in use) and groups the hits by family. It uses ripgrep where available and falls back to grep. `scripts/sweep.sh --list` prints the patterns, for use with another search tool or by hand where the script cannot be run.
+Run `scripts/sweep.sh <path>` from this skill's directory. It searches for each family of primitive (curves, pairings and proof systems, RSA and DH, key files, custody libraries, infrastructure configuration, peer-to-peer transport, hardware interfaces, advanced protocols, and post-quantum algorithms already in use) and groups the hits by family. It uses ripgrep where available and falls back to grep, and searches files listed in `.gitignore` with either tool, since local key material is often kept there. `scripts/sweep.sh --list` prints the patterns, for use with another search tool or by hand where the script cannot be run.
+
+The output ends with a summary: the target, the search tool, any excluded directories and the number of families with hits. The script exits with status 2 if the path does not exist or a search fails, and the summary then reads `status: incomplete`. Do not treat an incomplete sweep as an empty one. Vendored dependencies (for example `lib/` in Foundry projects) are searched by default. Where they flood the results, rerun with `--exclude lib` and review the vendored code against its upstream release instead, and list every excluded directory in the coverage section of the report.
 
 The sweep produces leads, not findings. Confirm each hit by reading the surrounding code. An empty family is not evidence of absence: much of the relevant cryptography arrives through dependencies (ethers, viem, @noble/curves, web3.py, go-ethereum, solana-sdk, anchor, OpenSSL, rustls), so review manifests and lockfiles as well. Deployed bytecode and precompile calls made through assembly are only partly covered.
 
 ### 5.2 Coverage checklist
 
 Read `references/coverage-checklist.md`. Each area in it must be covered, whether or not the sweep returned anything.
+
+### 5.3 Deployed systems
+
+Where the scope includes systems that are running but not in the material provided, check what is deployed rather than what the documentation says. Probe only systems the team owns or names, and confirm the list first.
+- TLS: `openssl s_client -connect host:443 -groups X25519MLKEM768 </dev/null` (OpenSSL 3.5 or later) succeeds only if the server accepts hybrid key exchange. Add `-showcerts` for the certificate chain and its signature algorithms.
+- SSH: `nmap --script ssh2-enum-algos -p 22 host` lists the key exchange and host key algorithms offered; `ssh-keyscan host` returns the host key types.
+- Contracts: read who holds control and what verifies what. `cast call <address> "owner()(address)"`, for a Safe `getOwners()(address[])` and `getThreshold()(uint256)`, and for an EIP-1967 proxy the admin slot `cast storage <proxy> 0xb53127684a568b3173ae13b9f8a6016e243e63b6e8ee1178d6a717850b5d6103`. Follow each owner to its signers until every key is an EOA, a hardware device or a contract with known logic. Compare deployed verifier bytecode with the source under review.
 
 ## 6. Analysis
 
@@ -167,8 +179,8 @@ Read `references/coverage-checklist.md`. Each area in it must be covered, whethe
 | Attribute | Values |
 |---|---|
 | Advisory status | Flagged: any curve other than P-384 or P-521 (including secp256k1), EdDSA, pairing-based schemes, DSA, deprecated DH groups, RSA below 3072 bits. Interim: P-384, P-521, RSA-3072 and above. Post-quantum. |
-| Signal | Strong: P-256, Ed25519, X25519, BN254, BLS12-381; named in the advisory or excluded in a way researchers read as deliberate. Literal: secp256k1 and other curves of similar size (Pasta, Jubjub, Baby Jubjub, Bandersnatch); covered by the wording but not discussed. Weak: RSA-2048; not approved for NSS but not singled out, and only marginal AI-assisted factoring improvements are public. |
-| Origin | Inherited: the dependency comes from the platform or account model (an EOA's own key verified through ecrecover, the chain's consensus signatures), and breaking it gives an attacker nothing through this component that they would not already have. Added: the component brings its own dependency (its own signer set, verifier, trusted setup, key or encrypted data). |
+| Signal | Named: the advisory names the scheme or family (EdDSA, including Ed25519; pairing-based cryptography, including BN254 and BLS12-381; DSA; deprecated DH groups). Curve clause: covered by "elliptic curves other than P-384 or P-521" (P-256, secp256k1, X25519, and curves such as Pasta, Jubjub, Baby Jubjub and Bandersnatch). Not listed: RSA below 3072 bits, which is outside CNSA but not among the advisory's examples. This records the textual basis of a finding. Readings of why particular curves are listed (2.4) are not a basis for it. |
+| Origin | Inherited: the dependency comes from the platform or account model (an EOA's own key verified through ecrecover, the chain's consensus signatures), and breaking it gives an attacker nothing through this component that they would not already have. Added: the component brings its own dependency (its own signer set, verifier, trusted setup, key or encrypted data). A key that holds a privileged role in the component (owner, admin, upgrader, guardian, or a signer of the multisig that holds one of these) is always Added, even when it is an ordinary EOA verified by the chain. |
 | Function | Asset authorization; privileged action; proof verification; attestation; key establishment or encryption; randomness |
 | Key exposure | Published; revealed on use; private |
 | Lifetime | Single use; long-lived (permits, approvals, admin keys, certificates, firmware roots, archived ciphertexts) |
@@ -196,8 +208,8 @@ Rating exposure:
 
    The remediation path recorded in 6.1 still separates an upgrade from an immutable contract or a hardware replacement in the plan. It does not change the rating.
 3. Added exposure of confidentiality is rated on how long the data must stay secret. Everything sent before the fix stays recorded, so a quick fix earns no discount: High for key material, credentials and data that must stay confidential for five years or more, Medium for one to five years, Low for less than a year. These thresholds are a working convention, not a standard.
-4. Lower the result by one step, and never below Low, if any of the following holds: a working migration path is already in place (hybrid enabled, a replaceable validator, a committed post-quantum key); the public key has not been published and is revealed only on use; the algorithm is interim (P-384, P-521, RSA-3072 or larger); or the signal is weak (RSA-2048). Reductions do not stack. Informational is reserved for inherited exposure.
-5. Strong and literal signal do not change the rating. They order findings within it.
+4. Lower the result by one step, and never below Low, if any of the following holds: a working migration path is already in place (hybrid enabled, a replaceable validator, a committed post-quantum key); the public key has not been published and is revealed only on use; the algorithm is interim (P-384, P-521, RSA-3072 or larger); or the algorithm is RSA-2048, which the advisory does not list. Reductions do not stack. Informational is reserved for inherited exposure.
+5. Signal does not change the rating or the order of findings. Within a rating, order by impact.
 6. A key whose public half never leaves its holder (key exposure: private) is not an exposure finding. Record it as a note, with the condition under which the public key would be disclosed.
 
 Positive is not a severity. It marks a control that already reduces exposure, such as hybrid key exchange, a replaceable verifier, or signature checks delegated to the account through ERC-1271. Record it so the report shows what already works.
@@ -214,7 +226,12 @@ Record the result for each item that applies.
 1. Hybrid verification. A hybrid signature check must require both signatures. Accepting either reduces security to the weaker scheme. Look for logical OR, fallback branches and optional fields. For hybrid key establishment the corresponding requirement is a proper combiner: both shared secrets, bound to the transcript or ciphertexts, through a KDF (the RFC 10024 construction for TLS, or X-Wing). Concatenation without binding, XOR, or use of a single secret are defects.
 2. Downgrade. Where several schemes or parameter sets are supported, the permitted one must be bound to the account, key identifier or certificate. There must be no path back to ECDSA or to a weaker parameter set that an attacker can select.
 3. Domain separation. The signed payload must identify the scheme, so that a signature valid under one scheme cannot be presented under another.
-4. Key registration. A transaction that registers a post-quantum key and is authenticated only by the existing elliptic-curve key offers no protection once that key can be forged, because the attacker registers first. Rotation of a privileged key is the same problem. Acceptable designs commit to the post-quantum key, or its hash, while the classical key is still trustworthy; place key changes behind a timelock; or prove knowledge of the seed behind the key, the approach taken by Ed25519-PoKoS. A seed proof works because the private scalar is derived from the seed through a hash, which a discrete logarithm break does not invert. The proof system must itself be post-quantum; a pairing-based SNARK here defeats the purpose. Every standard Ed25519 key qualifies, since RFC 8032 derives the scalar from a 32-byte seed with SHA-512. Threshold keys (FROST, MPC) and raw-scalar schemes such as BIP32-Ed25519 do not. A secp256k1 key qualifies only if it was derived through BIP-32 or BIP-39; a raw key has nothing behind it. Custody built on MPC therefore needs a committed post-quantum key or an operational rotation plan now.
+4. Key registration and rotation. Applies wherever a post-quantum key is registered for an existing account or a privileged key is rotated.
+   - Timing. A registration authenticated only by the elliptic-curve key is sound if it is made before that key can be forged. That moment cannot be observed, and the premise of the advisory is that relevant results may exist without being public. Register early, not when a break is announced.
+   - Finality. Once registered, the post-quantum key must not be replaceable or removable by a transaction authenticated only by the elliptic-curve key, or whoever can later forge that key replaces it. Changes should require the post-quantum key, or pass through a timelock that the post-quantum key can cancel. Where the platform instead plans to stop accepting the elliptic-curve scheme once a break is known, as Solana does, the exposure is the window between the break and that cutover; record it as such.
+   - Cutover. There must be a defined point, a date or an on-chain switch, after which an account with a registered post-quantum key no longer accepts the elliptic-curve key (item 2).
+   - Late registration. An account that registers after the elliptic-curve key can be forged is racing the attacker. A design stays sound only if it can prove knowledge of the seed behind the key, the approach taken by Ed25519-PoKoS, or falls back on an authority other than the account's own key.
+   - Seed proofs. A seed proof works because the private scalar is derived from the seed through a hash, which a discrete logarithm break does not invert. The proof system must itself be post-quantum; a pairing-based SNARK here defeats the purpose. Every standard Ed25519 key qualifies, since RFC 8032 derives the scalar from a 32-byte seed with SHA-512. Threshold keys (FROST, MPC) and raw-scalar schemes such as BIP32-Ed25519 do not. A secp256k1 key qualifies only if it was derived through BIP-32 or BIP-39; a raw key has nothing behind it. Custody built on MPC therefore needs a committed post-quantum key or an operational rotation plan now.
 5. Stateful hash-based signatures. With XMSS, LMS or leanXMSS, signing twice with the same one-time index allows forgeries. Review state persistence, backups, HSM cloning, active-active failover and crash recovery. Two instances must never hold the same stateful key.
 6. Outstanding authorizations at migration. When an account or signer moves to a new scheme, signatures already issued under the old key (permits, orders, allowlists, session grants) stay valid wherever the verifier still accepts that key. The migration must invalidate them, by nonce or domain change. Short expiries are not a defense against a broken scheme, since a forger signs fresh authorizations; they only limit what remains outstanding after the old key is retired.
 7. ZK verifiers. Record the curve and setup of every verifier, whether it can be replaced through a registry or upgrade, and whether a hash-based verification path exists.
@@ -228,7 +245,7 @@ Record the result for each item that applies.
 
 ### 6.4 Implementation review (items 15 to 31)
 
-Applies where the system implements, wraps, configures or verifies post-quantum primitives itself instead of consuming them through a mainstream TLS or SSH stack. Read `references/implementation-review.md`.
+Applies where the system implements, wraps, configures or verifies post-quantum primitives itself instead of consuming them through a mainstream TLS or SSH stack. Read `references/implementation-review.md`. Items 26 and 27 apply only where physical attacks are in scope (section 4).
 
 ### 6.5 Hardware-held keys (items 32 to 39)
 
@@ -245,9 +262,9 @@ Group recommendations by horizon: immediate, near term, and dependent on a chain
 ## 8. Confirmed break
 
 If an algorithm in use has been publicly broken, the report leads with containment:
-1. pause or rate-limit what can be paused, starting with bridges, privileged functions and verifiers that rely on the broken assumption
+1. pause or rate-limit what can be paused, starting with bridges, privileged functions and verifiers that rely on the broken assumption. A pause held by a key on the broken scheme can be lifted by the attacker, so note which pauses are actually durable
 2. freeze key changes authenticated only by the broken scheme, since they are now attacker-controlled
-3. transfer privileged control to signers on an unaffected scheme: committed post-quantum keys where they exist, or P-384, P-521 or RSA-3072 as a stopgap if the break is limited to smaller curves
+3. transfer privileged control to signers on an unaffected scheme. Where post-quantum keys were committed in advance, move control to them; P-384, P-521 or RSA-3072 are a stopgap only if the break is limited to smaller curves. Where nothing was committed, a transfer authorized by the broken scheme is exactly the change step 2 freezes, and the attacker can race or reverse it. Keep the system paused and recover through a path that does not depend on that scheme: governance holding its own unaffected keys, a chain-level intervention, or a redeployment with state migrated from before the break. If no such path exists, say so; it is the most important finding in the report
 4. monitor for signatures from exposed keys that their owners did not produce, and for proofs that verify but should not
 5. coordinate with the relevant chain foundation and SEAL 911 before any public statement that could start a race
 
@@ -262,7 +279,7 @@ The audience is technically literate but not specialist. Keep it short and speci
 5. Design and implementation review: outcome of each applicable item in 6.3 to 6.6.
 6. Plan: immediate, near term and dependent items, each with an owner. Where the assessor cannot know the person, name the role (protocol team, wallet provider, chain).
 7. External dependencies: chain upgrades, vendors and libraries, with links.
-8. Coverage: what was reviewed and what was not.
+8. Coverage: what was reviewed and what was not, including directories excluded from the sweep and whether physical attacks were in scope.
 
 Where nothing exposed is found, say so directly and list what was reviewed.
 

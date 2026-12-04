@@ -20,7 +20,7 @@ Exposure:
 
 | # | Location | Algorithm | Origin | Advisory status | Signal | Function | Key exposure | Remediation path | Rating |
 |---|---|---|---|---|---|---|---|---|---|
-| 1 | `src/libraries/SignatureVerification.sol:39` | ECDSA over secp256k1 (`ecrecover`) | Inherited | Flagged | Literal | Asset authorization | Published for any EOA that has transacted | Requires a chain upgrade; owned by Ethereum and wallets | Informational |
+| 1 | `src/libraries/SignatureVerification.sol:39` | ECDSA over secp256k1 (`ecrecover`) | Inherited | Flagged | Curve clause | Asset authorization | Published for any EOA that has transacted | Requires a chain upgrade; owned by Ethereum and wallets | Informational |
 | 2 | `src/libraries/SignatureVerification.sol:43` | ERC-1271, scheme chosen by the account | n/a | Not flagged | n/a | Asset authorization | n/a | Already replaceable | Positive |
 
 ## 4. Principal risks

@@ -1,6 +1,6 @@
 # Background detail
 
-Sections 2.3 to 2.5 of the assessment. Dated 3 December 2026.
+Sections 2.3 to 2.5 of the assessment. Dated as of `background-as-of` in the SKILL.md frontmatter.
 
 ### 2.3 Related results that are often conflated
 
@@ -20,7 +20,7 @@ Neither reading can be confirmed from public material. This assessment assumes t
 
 ### 2.5 Chain roadmaps
 
-| Chain | Status as of 3 Dec 2026 |
+| Chain | Status as of the background date |
 |---|---|
 | Ethereum | EF target: execution, consensus and data layers quantum resistant by December 2029. User migration through native account abstraction (EIP-8141). Validators moving from BLS to hash-based leanXMSS with SNARK aggregation; EIP-8450 proposes a registry for post-quantum validator keys. |
 | Solana | Post-quantum asset protection on mainnet targeted for 31 March 2027, via pre-registered recovery keys (Falcon-512, ML-DSA-44, SLH-DSA-128s) and Ed25519-PoKoS, a zero-knowledge proof of knowledge of the Ed25519 seed. Post-quantum consensus targeted for end of 2027. |

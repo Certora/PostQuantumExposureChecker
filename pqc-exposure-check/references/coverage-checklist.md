@@ -10,6 +10,7 @@ EVM contracts
 - ecrecover (0x01), OpenZeppelin ECDSA, EIP-712, EIP-2612 and Permit2, ERC-1271, meta-transactions, signed orders, signed oracle reports, claim signatures
 - BN254 precompiles 0x06 to 0x08: Groth16 and PLONK verifiers, BLS over BN254
 - BLS12-381 precompiles (EIP-2537) and KZG point evaluation (0x0a)
+- modexp precompile (0x05): on-chain RSA verification, for example DNSSEC oracles and RSA signature libraries
 - P256VERIFY (0x100, RIP-7212 and EIP-7951): passkey and WebAuthn wallets
 - smart accounts (ERC-4337, ERC-7579 validator modules, EIP-7702 delegation): which module verifies what, and whether it can be replaced
 - upgradeability, timelocks, pause and guardian roles

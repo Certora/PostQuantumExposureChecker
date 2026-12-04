@@ -22,7 +22,10 @@ To run only the search step yourself:
 
 ```
 bash pqc-exposure-check/scripts/sweep.sh path/to/code
+bash pqc-exposure-check/scripts/sweep.sh --exclude lib path/to/code   # skip vendored code, e.g. Foundry's lib/
 ```
+
+The sweep searches files listed in `.gitignore` as well, ends with a summary, and exits with status 2 if the path does not exist or a search fails. Hits are leads, not findings.
 
 ## What a run does
 
