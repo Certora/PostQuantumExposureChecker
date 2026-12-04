@@ -198,6 +198,7 @@ Rating exposure:
 3. Added exposure of confidentiality is rated on how long the data must stay secret. Everything sent before the fix stays recorded, so a quick fix earns no discount: High for key material, credentials and data that must stay confidential for five years or more, Medium for one to five years, Low for less than a year. These thresholds are a working convention, not a standard.
 4. Lower the result by one step, and never below Low, if any of the following holds: a working migration path is already in place (hybrid enabled, a replaceable validator, a committed post-quantum key); the public key has not been published and is revealed only on use; the algorithm is interim (P-384, P-521, RSA-3072 or larger); or the signal is weak (RSA-2048). Reductions do not stack. Informational is reserved for inherited exposure.
 5. Strong and literal signal do not change the rating. They order findings within it.
+6. A key whose public half never leaves its holder (key exposure: private) is not an exposure finding. Record it as a note, with the condition under which the public key would be disclosed.
 
 Positive is not a severity. It marks a control that already reduces exposure, such as hybrid key exchange, a replaceable verifier, or signature checks delegated to the account through ERC-1271. Record it so the report shows what already works.
 

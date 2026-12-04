@@ -29,11 +29,11 @@ if [ "${1:-}" = "--list" ]; then families; exit 0; fi
 target="${1:-.}"
 if command -v rg >/dev/null 2>&1; then
   search() { rg -n -i --hidden --no-heading --max-columns 300 \
-      -g '!node_modules' -g '!target' -g '!.git' -g '!dist' -g '!build' -g '!out' \
+      -g '!node_modules' -g '!.yarn' -g '!target' -g '!.git' -g '!dist' -g '!build' -g '!out' \
       -g '!artifacts' -g '!cache' -g '!*.min.js' -g '!**/pqc-exposure-check/**' \
       -e "$1" "$target"; }
 else
-  search() { grep -rnIiE --exclude-dir=node_modules --exclude-dir=target --exclude-dir=.git \
+  search() { grep -rnIiE --exclude-dir=node_modules --exclude-dir=.yarn --exclude-dir=target --exclude-dir=.git \
       --exclude-dir=dist --exclude-dir=build --exclude-dir=out --exclude-dir=artifacts \
       --exclude-dir=cache --exclude-dir=pqc-exposure-check --exclude='*.min.js' \
       -e "$1" "$target"; }
